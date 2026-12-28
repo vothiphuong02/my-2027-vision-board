@@ -260,6 +260,93 @@ input[type="range"]{width:100%;accent-color:var(--accent)}
   padding:12px 19px;border-radius:999px;box-shadow:var(--shadow);font-weight:700;max-width:calc(100vw - 32px);text-align:center}
 .footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.86rem;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
 
+/* ===== Chill glow-up: photos, glass, motion ===== */
+::selection{background:var(--accent-3);color:var(--deep)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--accent-2),var(--accent));border-radius:99px;border:2px solid var(--bg)}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(560px 380px at 12% 8%,color-mix(in srgb,var(--accent-3) 75%,transparent),transparent 70%),
+    radial-gradient(640px 420px at 88% 18%,color-mix(in srgb,var(--warm) 55%,transparent),transparent 70%),
+    radial-gradient(700px 500px at 55% 95%,color-mix(in srgb,var(--accent-2) 35%,transparent),transparent 70%);
+  animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+.sidebar{background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 82%,transparent),color-mix(in srgb,var(--soft) 72%,transparent))}
+.brand-mark{transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
+.brand:hover .brand-mark{transform:rotate(-10deg) scale(1.08)}
+.nav-btn{transition:all .25s ease}
+.nav-btn:hover{transform:translateX(4px)}
+.nav-btn.is-active{background:linear-gradient(120deg,var(--accent),var(--deep));box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
+.btn{transition:all .25s ease;position:relative;overflow:hidden}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:linear-gradient(120deg,var(--accent-2),var(--accent) 55%,var(--deep));background-size:180% 100%}
+.btn-primary:hover{background-position:90% 0;box-shadow:0 12px 28px color-mix(in srgb,var(--accent) 45%,transparent)}
+.card{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);
+  transition:transform .35s ease,box-shadow .35s ease}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.page.is-active .card,.page.is-active .goal-card,.page.is-active .vision-card{animation:rise .65s cubic-bezier(.2,.9,.3,1) both}
+.page.is-active .grid>*:nth-child(2),.page.is-active .home-grid>*:nth-child(2){animation-delay:.08s}
+.page.is-active .grid>*:nth-child(3),.page.is-active .home-grid>*:nth-child(3){animation-delay:.16s}
+.page.is-active .grid>*:nth-child(4){animation-delay:.24s}
+.page.is-active .grid>*:nth-child(5){animation-delay:.32s}
+.page.is-active .grid>*:nth-child(6){animation-delay:.4s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.hero{isolation:isolate;border:none;box-shadow:0 30px 70px color-mix(in srgb,var(--deep) 28%,transparent)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;
+  background:url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1800&q=80&auto=format&fit=crop") center 62%/cover;
+  animation:kenburns 34s ease-in-out infinite alternate}
+.hero::after{inset:0;width:auto;height:auto;border-radius:0;z-index:-1;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--surface) 94%,transparent) 18%,color-mix(in srgb,var(--surface) 72%,transparent) 46%,color-mix(in srgb,var(--accent-3) 28%,transparent) 100%)}
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.12) translateX(-1.5%)}}
+.hero h2{text-shadow:0 2px 30px color-mix(in srgb,var(--surface) 80%,transparent)}
+.hero h2 em{background:linear-gradient(95deg,var(--accent),var(--accent-2),var(--warm),var(--accent));
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 7s ease-in-out infinite}
+@keyframes shine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.hero-meta .pill{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(6px);
+  box-shadow:var(--shadow-sm);transition:transform .25s ease}
+.hero-meta .pill:hover{transform:translateY(-2px) rotate(-1deg)}
+.collage{transform:translate(var(--px,0),var(--py,0));transition:transform .35s ease-out}
+.collage .vision-card{border-width:8px;border-radius:14px}
+.collage .vision-card::before{content:"";position:absolute;top:-14px;left:50%;width:92px;height:24px;z-index:5;
+  transform:translateX(-50%) rotate(-3deg);border-radius:3px;
+  background:color-mix(in srgb,var(--warm) 72%,transparent);backdrop-filter:blur(2px);
+  box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.collage .vision-card:nth-child(1){animation:floaty 7s ease-in-out infinite}
+.collage .vision-card:nth-child(2){animation:floaty 8.5s ease-in-out -2s infinite}
+.collage .vision-card:nth-child(3){animation:floaty 9.5s ease-in-out -4s infinite}
+@keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -11px}}
+.vision-card{position:relative;transition:transform .4s cubic-bezier(.2,1.2,.3,1),box-shadow .4s ease}
+.vision-art img{transition:transform .8s cubic-bezier(.2,.8,.3,1),filter .8s ease;filter:saturate(1.06)}
+.vision-card:hover{transform:translateY(-6px) rotate(0deg) scale(1.02);box-shadow:0 26px 50px color-mix(in srgb,var(--deep) 30%,transparent);z-index:6}
+.vision-card:hover .vision-art img{transform:scale(1.09);filter:saturate(1.18) brightness(1.04)}
+.board-grid .vision-card:nth-child(odd){transform:rotate(-1.1deg)}
+.board-grid .vision-card:nth-child(even){transform:rotate(1.1deg)}
+.board-grid .vision-card:hover{transform:translateY(-6px) rotate(0deg) scale(1.02)}
+.progress>span{background:linear-gradient(90deg,var(--accent-2),var(--accent),var(--warm),var(--accent));
+  background-size:220% 100%;animation:shine 5s linear infinite;transition:width .8s cubic-bezier(.2,.9,.3,1)}
+.week-bar span{animation:grow 1s cubic-bezier(.2,.9,.3,1) both;transform-origin:bottom}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.ring .value{filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--accent) 55%,transparent))}
+.pomo-time{background:linear-gradient(95deg,var(--deep),var(--accent),var(--accent-2));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.task-row{transition:all .25s ease}
+.task-row:hover{transform:translateX(4px);border-color:var(--accent-3);box-shadow:var(--shadow-sm)}
+.check{transition:all .25s cubic-bezier(.2,1.8,.4,1)}
+.check:hover{transform:scale(1.18)}
+.check[aria-checked="true"]{background:linear-gradient(140deg,var(--accent-2),var(--accent))}
+.habit-check{transition:all .25s cubic-bezier(.2,1.8,.4,1)}
+.habit-check:hover{transform:scale(1.15) rotate(-4deg)}
+.mood-btn{transition:all .3s cubic-bezier(.2,1.6,.4,1)}
+.mood-btn:hover{transform:translateY(-4px) scale(1.04)}
+.goal-card{transition:transform .35s ease,box-shadow .35s ease}
+.goal-card:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+.theme-dot{transition:transform .3s cubic-bezier(.2,1.8,.4,1)}
+.theme-dot:hover{transform:scale(1.22) rotate(8deg)}
+.radar .radar-value{filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 40%,transparent))}
+.toast{animation:toast-in .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,16px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
 @media (max-width:1180px){
   .home-grid{grid-template-columns:1fr 1fr}
   .home-grid>.card:last-child{grid-column:1/-1}

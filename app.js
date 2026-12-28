@@ -138,14 +138,22 @@ function seedState() {
   };
 }
 
+const CHILL_PHOTOS = {
+  sea: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1000&q=80&auto=format&fit=crop",
+  music: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1000&q=80&auto=format&fit=crop",
+  sunrise: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1000&q=80&auto=format&fit=crop",
+  garden: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1000&q=80&auto=format&fit=crop",
+  journey: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1000&q=80&auto=format&fit=crop",
+  desk: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=1000&q=80&auto=format&fit=crop"
+};
 function defaultVisionCards() {
   return [
-    { id: uid(), title: "Biển xanh, lòng nhẹ", caption: "Một năm nhiều khoảng thở", type: "art", art: "sea", src: "" },
-    { id: uid(), title: "Giai điệu của riêng mình", caption: "Nghe nhạc, làm điều mình yêu", type: "art", art: "music", src: "" },
-    { id: uid(), title: "Ánh sáng buổi sớm", caption: "Bắt đầu ngày mới thật dịu dàng", type: "art", art: "sunrise", src: "" },
-    { id: uid(), title: "Khu vườn nhỏ", caption: "Nuôi dưỡng những điều đang lớn lên", type: "art", art: "garden", src: "" },
-    { id: uid(), title: "Chuyến đi đáng nhớ", caption: "Đi để trở về đầy cảm hứng", type: "art", art: "journey", src: "" },
-    { id: uid(), title: "Góc nhỏ bình yên", caption: "Một nơi để đọc, viết và mơ", type: "art", art: "desk", src: "" }
+    { id: uid(), title: "Biển xanh, lòng nhẹ", caption: "Một năm nhiều khoảng thở", type: "image", art: "sea", src: CHILL_PHOTOS.sea },
+    { id: uid(), title: "Giai điệu của riêng mình", caption: "Nghe nhạc, làm điều mình yêu", type: "image", art: "music", src: CHILL_PHOTOS.music },
+    { id: uid(), title: "Ánh sáng buổi sớm", caption: "Bắt đầu ngày mới thật dịu dàng", type: "image", art: "sunrise", src: CHILL_PHOTOS.sunrise },
+    { id: uid(), title: "Khu vườn nhỏ", caption: "Nuôi dưỡng những điều đang lớn lên", type: "image", art: "garden", src: CHILL_PHOTOS.garden },
+    { id: uid(), title: "Chuyến đi đáng nhớ", caption: "Đi để trở về đầy cảm hứng", type: "image", art: "journey", src: CHILL_PHOTOS.journey },
+    { id: uid(), title: "Góc nhỏ bình yên", caption: "Một nơi để đọc, viết và mơ", type: "image", art: "desk", src: CHILL_PHOTOS.desk }
   ];
 }
 
@@ -170,7 +178,11 @@ function normalizeState(raw) {
   state.goals = state.goals.map((g) => ({ id: String(g.id || uid()), title: String(g.title || "Mục tiêu"), areaId: g.areaId || "growth", date: g.date || "", priority: PRIORITIES.includes(g.priority) ? g.priority : "Trung bình", progress: clamp(g.progress, 0, 100), note: String(g.note || "") }));
   state.tasks = state.tasks.map((t) => ({ id: String(t.id || uid()), title: String(t.title || "Công việc"), areaId: t.areaId || "growth", goalId: t.goalId || "", deadline: t.deadline || "", priority: PRIORITIES.includes(t.priority) ? t.priority : "Trung bình", status: STATUSES.includes(t.status) ? t.status : "Chưa bắt đầu", completedAt: t.completedAt || "" }));
   state.habits = state.habits.map((h) => ({ id: String(h.id || uid()), name: String(h.name || "Thói quen"), areaId: h.areaId || "growth", checks: h.checks && typeof h.checks === "object" ? Object.fromEntries(Object.entries(h.checks).filter(([key, on]) => on && key <= dateKey())) : {} }));
-  state.visionCards = state.visionCards.map((c) => ({ id: String(c.id || uid()), title: String(c.title || "Vision"), caption: String(c.caption || ""), type: c.type === "image" && c.src ? "image" : "art", art: c.art || "sea", src: c.src || "" }));
+  state.visionCards = state.visionCards.map((c) => {
+    const art = c.art || "sea";
+    const src = c.src || CHILL_PHOTOS[art] || "";
+    return { id: String(c.id || uid()), title: String(c.title || "Vision"), caption: String(c.caption || ""), type: src ? "image" : "art", art, src };
+  });
   if (!state.moodByDate || typeof state.moodByDate !== "object") state.moodByDate = {};
   return state;
 }
@@ -1279,6 +1291,18 @@ $("#modalBackdrop").addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("#modalBackdrop").hidden) closeModal();
 });
+
+/* Gentle parallax on the hero collage */
+document.addEventListener("pointermove", (event) => {
+  const hero = event.target.closest?.(".hero");
+  const collage = hero?.querySelector(".collage");
+  if (!collage || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const rect = hero.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width - 0.5;
+  const y = (event.clientY - rect.top) / rect.height - 0.5;
+  collage.style.setProperty("--px", `${(x * 14).toFixed(1)}px`);
+  collage.style.setProperty("--py", `${(y * 10).toFixed(1)}px`);
+}, { passive: true });
 
 saveState();
 renderAll();
