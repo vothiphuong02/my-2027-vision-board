@@ -424,6 +424,14 @@ p,h1,h2,h3,.task-title,.vision-caption{overflow-wrap:break-word}
   .toolbar>*{min-width:0;max-width:100%}
   .modal{max-width:calc(100vw - 24px)}
 }
+/* Gentle waves lapping at hero shore */
+.hero-waves{position:absolute;left:0;right:0;bottom:-6px;height:96px;z-index:0;overflow:hidden;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.hero-waves .wave{position:absolute;bottom:0;left:0;width:200%;height:100%;max-width:none;stroke:none;will-change:transform}
+.wave-1{fill:rgba(255,255,255,.20);animation:wave-slide 26s linear infinite}
+.wave-2{fill:rgba(255,255,255,.30);animation:wave-slide 17s linear infinite reverse;bottom:-14px}
+.wave-3{fill:rgba(255,255,255,.45);animation:wave-slide 11s linear infinite;bottom:-30px}
+@keyframes wave-slide{from{transform:translate3d(0,0,0)}to{transform:translate3d(-25%,0,0)}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }

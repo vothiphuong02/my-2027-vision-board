@@ -395,6 +395,7 @@ function renderHome() {
   const circumference = 2 * Math.PI * 48;
   $("#page-home").innerHTML = `
     <div class="hero">
+      <div class="hero-waves" aria-hidden="true"><svg class="wave wave-1" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,64 C150,20 300,108 450,64 C600,20 750,108 900,64 C1050,20 1200,108 1350,64 L1350,120 L0,120 Z"/></svg><svg class="wave wave-2" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,74 C180,34 320,110 500,74 C680,38 820,110 1000,74 C1120,50 1200,86 1350,70 L1350,120 L0,120 Z"/></svg><svg class="wave wave-3" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,86 C200,56 360,112 560,86 C760,60 920,112 1120,86 C1210,74 1280,92 1350,84 L1350,120 L0,120 Z"/></svg></div>
       <div class="hero-grid">
         <div>
           <p class="eyebrow">My Vision Board · Vol. 2027</p>
