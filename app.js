@@ -817,6 +817,43 @@ function radarSVG() {
   </svg>`;
 }
 
+function weeklyReviewHTML() {
+  const stats = weekStats();
+  const monday = stats.monday, sunday = stats.sunday;
+  const inWeek = (key) => { const d = parseKey(key); return d && d >= monday && d <= sunday; };
+  const doneThisWeek = state.tasks.filter((t) => t.status === "Hoàn thành" && inWeek(t.completedAt || t.deadline));
+  const overdue = state.tasks.filter((t) => t.status !== "Hoàn thành" && t.deadline && t.deadline < dateKey());
+  const focusWeek = Array.from({ length: 7 }, (_, i) => state.focusByDate[dateKey(addDays(monday, i))] || 0).reduce((a, b) => a + b, 0);
+  const moodCounts = {};
+  for (let i = 0; i < 7; i += 1) {
+    const mood = state.moodByDate[dateKey(addDays(monday, i))]?.mood;
+    if (mood) moodCounts[mood] = (moodCounts[mood] || 0) + 1;
+  }
+  const topMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0];
+  const scored = state.areas.map((area) => ({ area, score: areaActivity(area) })).filter((x) => x.score !== null).sort((a, b) => b.score - a.score);
+  const strongest = scored[0], weakest = scored[scored.length - 1];
+  const goalsTouched = [...new Set(doneThisWeek.map((t) => t.goalId).filter(Boolean))]
+    .map((id) => state.goals.find((g) => g.id === id)).filter(Boolean);
+  const grade = stats.percent >= 80 ? "Một tuần rất đáng tự hào" : stats.percent >= 55 ? "Một tuần ổn, đang đi đúng hướng" : stats.percent >= 30 ? "Một tuần chậm mà chắc" : "Tuần này hơi lặng, tuần sau bắt đầu lại nhẹ nhàng";
+  const nextFocus = weakest ? `Tuần tới, dành một bước nhỏ cho mảng ${weakest.area.name} (${weakest.score}/10).` : "Tuần tới, chọn một việc nhỏ cho mục tiêu quan trọng nhất.";
+  return `<article class="card weekly-review">
+    <div class="card-head"><div><p class="eyebrow">Weekly review · tự động</p><h3>Tổng kết tuần ${fmtDate(dateKey(monday))} – ${fmtDate(dateKey(sunday))}</h3></div>
+      <span class="pill ok">${stats.percent}% tuần này</span></div>
+    <p class="review-grade">${grade}.</p>
+    <div class="review-grid">
+      <div><strong>${doneThisWeek.length}</strong><span>việc đã hoàn thành</span></div>
+      <div><strong>${stats.habitDone}/${stats.habitPossible}</strong><span>lượt thói quen</span></div>
+      <div><strong>${focusWeek}</strong><span>phiên tập trung</span></div>
+      <div><strong>${topMood ? esc(MOODS.find((m) => m.id === topMood[0])?.label || topMood[0]) : "—"}</strong><span>cảm xúc nổi bật${topMood ? ` (${topMood[1]} ngày)` : ""}</span></div>
+    </div>
+    ${doneThisWeek.length ? `<p class="review-line"><strong>Đã làm được:</strong> ${doneThisWeek.slice(0, 5).map((t) => esc(t.title)).join(" · ")}${doneThisWeek.length > 5 ? ` · và ${doneThisWeek.length - 5} việc nữa` : ""}.</p>` : `<p class="review-line">Tuần này chưa ghi nhận việc hoàn thành nào. Một việc thật nhỏ hôm nay cũng tính.</p>`}
+    ${goalsTouched.length ? `<p class="review-line"><strong>Mục tiêu được đẩy tới:</strong> ${goalsTouched.map((g) => `${esc(g.title)} (${goalProgress(g)}%)`).join(" · ")}.</p>` : ""}
+    ${strongest && weakest && strongest.area.id !== weakest.area.id ? `<p class="review-line"><strong>Mảng sáng nhất:</strong> ${esc(strongest.area.name)} ${strongest.score}/10 · <strong>cần chăm thêm:</strong> ${esc(weakest.area.name)} ${weakest.score}/10.</p>` : ""}
+    ${overdue.length ? `<p class="review-line"><strong>Còn đọng:</strong> ${overdue.length} việc quá hạn — ${overdue.slice(0, 3).map((t) => esc(t.title)).join(" · ")}.</p>` : `<p class="review-line">Không có việc quá hạn. Sạch sẽ!</p>`}
+    <p class="review-next">${esc(nextFocus)}</p>
+  </article>`;
+}
+
 function renderDashboard() {
   const goalsDone = state.goals.filter((g) => goalProgress(g) >= 100);
   const tasksDone = state.tasks.filter((t) => t.status === "Hoàn thành");
@@ -844,6 +881,8 @@ function renderDashboard() {
       <article class="card stat"><strong>${Object.values(state.focusByDate).reduce((a, b) => a + b, 0)}</strong><span>Phiên tập trung đã ghi</span></article>
       <article class="card stat"><strong>${Array.from({length:7},(_,i)=>state.moodByDate[dateKey(addDays(new Date(),i-6))]).filter(Boolean).length}/7</strong><span>Ngày có ghi cảm xúc (tuần qua)</span></article>
     </div>
+
+    ${weeklyReviewHTML()}
 
     <div class="grid dashboard-grid">
       <article class="card">
