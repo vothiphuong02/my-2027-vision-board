@@ -727,7 +727,7 @@ function renderHabits() {
 }
 
 function radarSVG() {
-  const cx = 280, cy = 235, radius = 150;
+  const cx = 300, cy = 235, radius = 148;
   const values = state.areas.map((area) => dashboard.radarMonth === "current"
     ? area.rating : area.monthly[Number(dashboard.radarMonth)] ?? area.rating);
   const point = (i, value) => {
@@ -741,11 +741,15 @@ function radarSVG() {
     const [x, y] = point(i, 10);
     const [lx, ly] = point(i, 12.15);
     const anchor = lx < cx - 25 ? "end" : lx > cx + 25 ? "start" : "middle";
-    const short = area.name.length > 16 ? `${area.name.slice(0, 15)}…` : area.name;
+    const words = area.name.split(" ");
+    const lines = area.name.length > 16 && words.length > 2
+      ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
+      : [area.name];
+    const label = lines.map((line, li) => `<tspan x="${lx}" dy="${li === 0 ? (lines.length > 1 ? -6 : 0) : 13}">${esc(line)}</tspan>`).join("");
     return `<line class="radar-spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>
-      <text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle">${esc(short)}</text>`;
+      <text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle">${label}</text>`;
   }).join("");
-  return `<svg class="radar" viewBox="0 0 560 470" role="img" aria-label="Biểu đồ Wheel of Life">
+  return `<svg class="radar" viewBox="0 0 600 470" role="img" aria-label="Biểu đồ Wheel of Life">
     ${grid}${spokes}
     <polygon class="radar-value" points="${polygon(values)}"/>
     ${values.map((v, i) => { const [x, y] = point(i, v); return `<circle class="radar-dot" cx="${x}" cy="${y}" r="4.5"><title>${esc(state.areas[i].name)}: ${v}/10</title></circle>`; }).join("")}
