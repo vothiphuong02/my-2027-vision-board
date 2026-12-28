@@ -134,7 +134,8 @@ function seedState() {
       { id: uid(), name: "Viết 3 dòng biết ơn", areaId: "mental", checks: habitChecks([1, 1, 0, 1, 0, 0, 0]) },
       { id: uid(), name: "Không điện thoại 30 phút trước ngủ", areaId: "mental", checks: habitChecks([0, 1, 0, 0, 0, 0, 0]) }
     ],
-    moodByDate: {}
+    moodByDate: {},
+    focusByDate: {}
   };
 }
 
@@ -184,6 +185,11 @@ function normalizeState(raw) {
     return { id: String(c.id || uid()), title: String(c.title || "Vision"), caption: String(c.caption || ""), type: src ? "image" : "art", art, src };
   });
   if (!state.moodByDate || typeof state.moodByDate !== "object") state.moodByDate = {};
+  if (!state.focusByDate || typeof state.focusByDate !== "object") state.focusByDate = {};
+  // Logic link: an unlinked task joins the first goal in its life area.
+  for (const task of state.tasks) {
+    if (!task.goalId) task.goalId = state.goals.find((g) => g.areaId === task.areaId)?.id || "";
+  }
   return state;
 }
 
@@ -321,6 +327,44 @@ function weekStats() {
   return { monday, sunday, weekTasks, doneTasks, habitDone, habitPossible, total, done, percent: pct(done, total), perDay };
 }
 
+/* ===== Connected logic: tasks -> goals -> areas -> insights ===== */
+const goalTasks = (goal) => state.tasks.filter((t) => t.goalId === goal.id);
+const goalAutoProgress = (goal) => { const list = goalTasks(goal); return list.length ? pct(list.filter((t) => t.status === "Hoàn thành").length, list.length) : null; };
+const goalProgress = (goal) => Math.max(goal.progress, goalAutoProgress(goal) ?? 0);
+function habitStreak(habit) {
+  let streak = 0; const cursor = new Date();
+  if (!habit.checks[dateKey(cursor)]) cursor.setDate(cursor.getDate() - 1);
+  while (habit.checks[dateKey(cursor)]) { streak += 1; cursor.setDate(cursor.getDate() - 1); }
+  return streak;
+}
+function areaActivity(area) {
+  const goals = state.goals.filter((g) => g.areaId === area.id);
+  const tasks = state.tasks.filter((t) => t.areaId === area.id);
+  const habits = state.habits.filter((h) => h.areaId === area.id);
+  const monday = startOfWeek();
+  const elapsed = clamp(Math.floor((parseKey(dateKey()) - monday) / 86400000) + 1, 1, 7);
+  const parts = [];
+  if (goals.length) parts.push(goals.reduce((sum, g) => sum + goalProgress(g), 0) / goals.length);
+  if (tasks.length) parts.push(pct(tasks.filter((t) => t.status === "Hoàn thành").length, tasks.length));
+  if (habits.length) {
+    let done = 0;
+    for (let i = 0; i < elapsed; i += 1) done += habits.filter((h) => h.checks[dateKey(addDays(monday, i))]).length;
+    parts.push(pct(done, habits.length * elapsed));
+  }
+  return parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length / 10 * 10) / 10 : null;
+}
+function insights() {
+  const today = dateKey();
+  const overdue = state.tasks.filter((t) => t.status !== "Hoàn thành" && t.deadline && t.deadline < today);
+  const nextTask = state.tasks.filter((t) => t.status !== "Hoàn thành" && t.deadline >= today)
+    .sort((a, b) => (a.priority === "Cao" ? 0 : 1) - (b.priority === "Cao" ? 0 : 1) || (a.deadline < b.deadline ? -1 : 1))[0];
+  const scored = state.areas.map((area) => ({ area, score: areaActivity(area) })).filter((x) => x.score !== null);
+  const weakest = scored.sort((a, b) => a.score - b.score)[0];
+  const bestHabit = state.habits.map((h) => ({ habit: h, streak: habitStreak(h) })).sort((a, b) => b.streak - a.streak)[0];
+  const focusToday = state.focusByDate[today] || 0;
+  return { overdue, nextTask, weakest, bestHabit, focusToday };
+}
+
 function taskRowHTML(task, compact = false) {
   const done = task.status === "Hoàn thành";
   const overdue = !done && task.deadline && task.deadline < dateKey();
@@ -373,7 +417,12 @@ function togglePomodoro() {
     if (pomodoro.remaining <= 0) {
       pomodoro.remaining = 0;
       stopPomodoro();
-      toast(pomodoro.mode === "focus" ? "Hết giờ tập trung. Nghỉ một chút nhé." : "Hết giờ nghỉ. Quay lại nhẹ nhàng thôi.");
+      if (pomodoro.mode === "focus") {
+        state.focusByDate[dateKey()] = (state.focusByDate[dateKey()] || 0) + 1;
+        saveState();
+        if (currentPage === "home") renderHome();
+      }
+      toast(pomodoro.mode === "focus" ? "Hết giờ tập trung. Đã ghi 1 phiên vào hôm nay." : "Hết giờ nghỉ. Quay lại nhẹ nhàng thôi.");
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ctx.createOscillator(); const gain = ctx.createGain();
@@ -390,7 +439,8 @@ function togglePomodoro() {
 function renderHome() {
   const stats = weekStats();
   const todayTasks = state.tasks.filter((t) => t.deadline === dateKey());
-  const goalsDone = state.goals.filter((g) => g.progress >= 100).length;
+  const goalsDone = state.goals.filter((g) => goalProgress(g) >= 100).length;
+  const ins = insights();
   const mood = state.moodByDate[dateKey()]?.mood || "";
   const circumference = 2 * Math.PI * 48;
   $("#page-home").innerHTML = `
@@ -414,6 +464,15 @@ function renderHome() {
         </div>
       </div>
     </div>
+
+    <article class="card insight-strip">
+      <div><p class="eyebrow">Gợi ý hôm nay</p>
+      <p class="insight-text">${ins.overdue.length ? `Có <strong>${ins.overdue.length} việc quá hạn</strong> — xử lý việc cũ nhất trước nhé.` : ins.nextTask ? `Việc đáng làm tiếp theo: <strong>${esc(ins.nextTask.title)}</strong>${ins.nextTask.goalId ? ` · phục vụ mục tiêu “${esc(goalTitle(ins.nextTask.goalId))}”` : ""}.` : "Không có việc nào đang chờ. Thêm một bước nhỏ cho mục tiêu của bạn."}
+      ${ins.weakest ? ` Mảng đang yếu nhất là <strong>${esc(ins.weakest.area.name)}</strong> (${ins.weakest.score}/10 theo hoạt động thật).` : ""}
+      ${ins.bestHabit?.streak ? ` Chuỗi dài nhất: <strong>${esc(ins.bestHabit.habit.name)}</strong> ${ins.bestHabit.streak} ngày.` : ""}
+      ${ins.focusToday ? ` Hôm nay đã tập trung <strong>${ins.focusToday} phiên</strong>.` : ""}</p></div>
+      <button type="button" class="btn btn-accent" data-nav="action">Mở Action →</button>
+    </article>
 
     <div class="grid home-grid">
       <article class="card">
@@ -489,6 +548,7 @@ function renderHome() {
           <button type="button" class="text-btn" data-nav="vision">Cập nhật</button></div>
         ${state.areas.slice(0, 6).map((area) => `<div class="bar-row">
           <span>${esc(area.name)}</span><div class="progress"><span style="width:${area.rating * 10}%"></span></div><strong>${area.rating}/10</strong>
+          ${areaActivity(area) !== null ? `<span class="pill" title="Tính từ mục tiêu, công việc và thói quen của mảng này">Hoạt động ${areaActivity(area)}/10</span>` : ""}
         </div>`).join("")}
       </article>
     </div>`;
@@ -565,8 +625,8 @@ function renderVision() {
 }
 
 function renderGoals() {
-  const done = state.goals.filter((g) => g.progress >= 100).length;
-  const avg = state.goals.length ? Math.round(state.goals.reduce((sum, g) => sum + g.progress, 0) / state.goals.length) : 0;
+  const done = state.goals.filter((g) => goalProgress(g) >= 100).length;
+  const avg = state.goals.length ? Math.round(state.goals.reduce((sum, g) => sum + goalProgress(g), 0) / state.goals.length) : 0;
   const goals = filters.goalArea === "all" ? state.goals : state.goals.filter((g) => g.areaId === filters.goalArea);
   $("#page-goals").innerHTML = `
     <div class="section-head">
@@ -577,7 +637,7 @@ function renderGoals() {
     <div class="stat-grid">
       <article class="card stat"><strong>${done}/${state.goals.length}</strong><span>Goals achieved</span></article>
       <article class="card stat"><strong>${avg}%</strong><span>Tiến độ trung bình</span></article>
-      <article class="card stat"><strong>${state.goals.filter((g) => g.priority === "Cao" && g.progress < 100).length}</strong><span>Mục tiêu ưu tiên cao</span></article>
+      <article class="card stat"><strong>${state.goals.filter((g) => g.priority === "Cao" && goalProgress(g) < 100).length}</strong><span>Mục tiêu ưu tiên cao</span></article>
       <article class="card stat"><strong>${state.areas.length}</strong><span>Mảng cuộc sống</span></article>
     </div>
     <div class="toolbar">
@@ -588,7 +648,7 @@ function renderGoals() {
     <div class="goal-grid">
       ${goals.length ? goals.map((goal) => `<article class="card goal-card">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
-          <span class="pill ${goal.progress >= 100 ? "ok" : ""}">${esc(areaName(goal.areaId))}</span>
+          <span class="pill ${goalProgress(goal) >= 100 ? "ok" : ""}">${esc(areaName(goal.areaId))}</span>
           <div style="display:flex;gap:6px">
             <button class="icon-btn" type="button" data-action="edit-goal" data-id="${esc(goal.id)}" aria-label="Sửa mục tiêu ${esc(goal.title)}">${icon("i-edit")}</button>
             <button class="icon-btn" type="button" data-action="delete-goal" data-id="${esc(goal.id)}" aria-label="Xoá mục tiêu ${esc(goal.title)}">${icon("i-trash")}</button>
@@ -597,8 +657,8 @@ function renderGoals() {
         <h3>${esc(goal.title)}</h3>
         <p class="note">${esc(goal.note || "Chưa ghi cột mốc tiếp theo.")}</p>
         <div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:7px"><span class="muted small">Tiến độ</span><strong>${goal.progress}%</strong></div>
-          <div class="progress"><span style="width:${goal.progress}%"></span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:7px"><span class="muted small">Tiến độ${goalAutoProgress(goal) !== null ? ` · tự tính từ ${goalTasks(goal).filter((t) => t.status === "Hoàn thành").length}/${goalTasks(goal).length} việc liên kết` : ""}</span><strong>${goalProgress(goal)}%</strong></div>
+          <div class="progress"><span style="width:${goalProgress(goal)}%"></span></div>
           <input type="range" min="0" max="100" step="1" value="${goal.progress}" data-goal-progress="${esc(goal.id)}" aria-label="Tiến độ ${esc(goal.title)}" style="margin-top:10px">
         </div>
         <div class="goal-foot">
@@ -758,9 +818,9 @@ function radarSVG() {
 }
 
 function renderDashboard() {
-  const goalsDone = state.goals.filter((g) => g.progress >= 100);
+  const goalsDone = state.goals.filter((g) => goalProgress(g) >= 100);
   const tasksDone = state.tasks.filter((t) => t.status === "Hoàn thành");
-  const goalAvg = state.goals.length ? state.goals.reduce((s, g) => s + g.progress, 0) / state.goals.length : 0;
+  const goalAvg = state.goals.length ? state.goals.reduce((s, g) => s + goalProgress(g), 0) / state.goals.length : 0;
   const taskPct = pct(tasksDone.length, state.tasks.length);
   const habitWeek = weekStats();
   const overall = Math.round((goalAvg + taskPct + habitWeek.percent) / 3);
@@ -781,6 +841,8 @@ function renderDashboard() {
       <article class="card stat"><strong>${goalsDone.length}/${state.goals.length}</strong><span>Mục tiêu đã đạt</span></article>
       <article class="card stat"><strong>${tasksDone.length}/${state.tasks.length}</strong><span>Công việc hoàn thành</span></article>
       <article class="card stat"><strong>${habitWeek.percent}%</strong><span>Thói quen tuần này</span></article>
+      <article class="card stat"><strong>${Object.values(state.focusByDate).reduce((a, b) => a + b, 0)}</strong><span>Phiên tập trung đã ghi</span></article>
+      <article class="card stat"><strong>${Array.from({length:7},(_,i)=>state.moodByDate[dateKey(addDays(new Date(),i-6))]).filter(Boolean).length}/7</strong><span>Ngày có ghi cảm xúc (tuần qua)</span></article>
     </div>
 
     <div class="grid dashboard-grid">
@@ -805,7 +867,7 @@ function renderDashboard() {
         <div class="divider"></div>
         <p class="eyebrow">Goal progress</p>
         ${state.goals.slice(0, 5).map((goal) => `<div class="bar-row"><span>${esc(goal.title)}</span>
-          <div class="progress"><span style="width:${goal.progress}%"></span></div><strong>${goal.progress}%</strong></div>`).join("") || `<p class="muted" style="margin-top:10px">Chưa có mục tiêu.</p>`}
+          <div class="progress"><span style="width:${goalProgress(goal)}%"></span></div><strong>${goalProgress(goal)}%</strong></div>`).join("") || `<p class="muted" style="margin-top:10px">Chưa có mục tiêu.</p>`}
       </article>
     </div>
 
@@ -1126,6 +1188,11 @@ document.addEventListener("click", (event) => {
     task.status = done ? "Chưa bắt đầu" : "Hoàn thành";
     task.completedAt = done ? "" : dateKey();
     saveState(); renderAll();
+    const linkedGoal = state.goals.find((g) => g.id === task.goalId);
+    if (linkedGoal) {
+      const list = goalTasks(linkedGoal);
+      toast(`“${linkedGoal.title}”: ${list.filter((t) => t.status === "Hoàn thành").length}/${list.length} việc · tiến độ ${goalProgress(linkedGoal)}%`);
+    }
   } else if (action === "task-range") {
     filters.taskRange = button.dataset.range;
     renderAction();
