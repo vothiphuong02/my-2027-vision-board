@@ -83,7 +83,8 @@ function seedState() {
   const monday = startOfWeek(today);
   const habitChecks = (pattern) => {
     const checks = {};
-    pattern.forEach((on, i) => { if (on) checks[dateKey(addDays(monday, i))] = true; });
+    const todayIndex = (today.getDay() + 6) % 7; // Monday first; never seed future days
+    pattern.forEach((on, i) => { if (on && i <= todayIndex) checks[dateKey(addDays(monday, i))] = true; });
     return checks;
   };
   const areas = AREA_DEFS.map(([id, name, rating], index) => ({
@@ -168,7 +169,7 @@ function normalizeState(raw) {
   }
   state.goals = state.goals.map((g) => ({ id: String(g.id || uid()), title: String(g.title || "Mục tiêu"), areaId: g.areaId || "growth", date: g.date || "", priority: PRIORITIES.includes(g.priority) ? g.priority : "Trung bình", progress: clamp(g.progress, 0, 100), note: String(g.note || "") }));
   state.tasks = state.tasks.map((t) => ({ id: String(t.id || uid()), title: String(t.title || "Công việc"), areaId: t.areaId || "growth", goalId: t.goalId || "", deadline: t.deadline || "", priority: PRIORITIES.includes(t.priority) ? t.priority : "Trung bình", status: STATUSES.includes(t.status) ? t.status : "Chưa bắt đầu", completedAt: t.completedAt || "" }));
-  state.habits = state.habits.map((h) => ({ id: String(h.id || uid()), name: String(h.name || "Thói quen"), areaId: h.areaId || "growth", checks: h.checks && typeof h.checks === "object" ? h.checks : {} }));
+  state.habits = state.habits.map((h) => ({ id: String(h.id || uid()), name: String(h.name || "Thói quen"), areaId: h.areaId || "growth", checks: h.checks && typeof h.checks === "object" ? Object.fromEntries(Object.entries(h.checks).filter(([key, on]) => on && key <= dateKey())) : {} }));
   state.visionCards = state.visionCards.map((c) => ({ id: String(c.id || uid()), title: String(c.title || "Vision"), caption: String(c.caption || ""), type: c.type === "image" && c.src ? "image" : "art", art: c.art || "sea", src: c.src || "" }));
   if (!state.moodByDate || typeof state.moodByDate !== "object") state.moodByDate = {};
   return state;
@@ -585,7 +586,7 @@ function renderGoals() {
         <div>
           <div style="display:flex;justify-content:space-between;margin-bottom:7px"><span class="muted small">Tiến độ</span><strong>${goal.progress}%</strong></div>
           <div class="progress"><span style="width:${goal.progress}%"></span></div>
-          <input type="range" min="0" max="100" step="5" value="${goal.progress}" data-goal-progress="${esc(goal.id)}" aria-label="Tiến độ ${esc(goal.title)}" style="margin-top:10px">
+          <input type="range" min="0" max="100" step="1" value="${goal.progress}" data-goal-progress="${esc(goal.id)}" aria-label="Tiến độ ${esc(goal.title)}" style="margin-top:10px">
         </div>
         <div class="goal-foot">
           <span class="muted small">Hạn: ${fmtDate(goal.date)}</span>
@@ -723,19 +724,19 @@ function radarSVG() {
     return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
   };
   const polygon = (vals) => vals.map((v, i) => point(i, v).map((n) => n.toFixed(1)).join(",")).join(" ");
-  const grid = [2, 4, 6, 8, 10].map((level) => `<polygon points="${polygon(state.areas.map(() => level))}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join("");
+  const grid = [2, 4, 6, 8, 10].map((level) => `<polygon class="radar-grid" points="${polygon(state.areas.map(() => level))}"/>`).join("");
   const spokes = state.areas.map((area, i) => {
     const [x, y] = point(i, 10);
     const [lx, ly] = point(i, 12.15);
     const anchor = lx < cx - 25 ? "end" : lx > cx + 25 ? "start" : "middle";
     const short = area.name.length > 16 ? `${area.name.slice(0, 15)}…` : area.name;
-    return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>
+    return `<line class="radar-spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>
       <text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle">${esc(short)}</text>`;
   }).join("");
   return `<svg class="radar" viewBox="0 0 560 470" role="img" aria-label="Biểu đồ Wheel of Life">
     ${grid}${spokes}
-    <polygon points="${polygon(values)}" fill="var(--accent)" fill-opacity=".24" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
-    ${values.map((v, i) => { const [x, y] = point(i, v); return `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"><title>${esc(state.areas[i].name)}: ${v}/10</title></circle>`; }).join("")}
+    <polygon class="radar-value" points="${polygon(values)}"/>
+    ${values.map((v, i) => { const [x, y] = point(i, v); return `<circle class="radar-dot" cx="${x}" cy="${y}" r="4.5"><title>${esc(state.areas[i].name)}: ${v}/10</title></circle>`; }).join("")}
   </svg>`;
 }
 
