@@ -352,26 +352,26 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,16px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 
 @media (max-width:1180px){
-  .home-grid{grid-template-columns:1fr 1fr}
+  .home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .home-grid>.card:last-child{grid-column:1/-1}
   .goal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .board-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:900px){
-  .app-shell{grid-template-columns:1fr}
-  .sidebar{position:sticky;top:0;height:auto;padding:14px 16px 12px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}
+  .app-shell{grid-template-columns:minmax(0,1fr)}
+  .sidebar{position:sticky;top:0;height:auto;min-width:0;max-width:100%;padding:14px 16px 12px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}
   .brand small{display:none}
   .sidebar-card{display:none}
-  .nav{display:flex;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .nav{display:flex;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:2px;scrollbar-width:none}
   .nav::-webkit-scrollbar{display:none}
   .nav-btn{width:auto;white-space:nowrap;padding:9px 13px}
   .theme-picker{position:absolute;top:16px;right:16px}
   .theme-picker>span{display:none}
   .theme-dot{width:27px;height:27px}
   .main{padding-top:22px}
-  .hero-grid,.vision-layout,.dashboard-grid{grid-template-columns:1fr}
+  .hero-grid,.vision-layout,.dashboard-grid{grid-template-columns:minmax(0,1fr)}
   .collage{min-height:320px;max-width:560px}
-  .grid-2,.grid-3,.settings-grid{grid-template-columns:1fr}
+  .grid-2,.grid-3,.settings-grid{grid-template-columns:minmax(0,1fr)}
   .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:640px){
@@ -381,17 +381,17 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
   .topbar-actions .btn{padding:10px 12px}
   .hero{padding:24px 20px;border-radius:26px}
   .collage{min-height:275px}
-  .home-grid,.goal-grid,.board-grid,.quarter-grid,.month-grid{grid-template-columns:1fr}
+  .home-grid,.goal-grid,.board-grid,.quarter-grid,.month-grid{grid-template-columns:minmax(0,1fr)}
   .card{padding:18px;border-radius:20px}
-  .area-row{grid-template-columns:1fr 48px}
+  .area-row{grid-template-columns:minmax(0,1fr) 48px}
   .area-row input{grid-column:1/-1;order:3}
-  .form-grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:minmax(0,1fr)}
   .toolbar select{width:100%}
-  .mood-grid{grid-template-columns:repeat(2,1fr)}
+  .mood-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ring-wrap{align-items:flex-start}
   .pomo-time{font-size:3.6rem}
-  .stat-grid{grid-template-columns:1fr 1fr}
-  .bar-row{grid-template-columns:1fr 40px}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bar-row{grid-template-columns:minmax(0,1fr) 40px}
   .bar-row .progress{grid-column:1/-1;order:3}
 }
 /* ===== Mobile fit: no sideways scroll ===== */
